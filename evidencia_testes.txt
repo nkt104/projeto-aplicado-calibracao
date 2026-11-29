@@ -1,0 +1,10 @@
+test_campo_obrigatorio_e_tolerancia_invertida_rejeitados (test_av4.TestIntegracaoAV4.test_campo_obrigatorio_e_tolerancia_invertida_rejeitados) ... ok
+test_colisao_de_evento_interrompe_sem_sobrescrever (test_av4.TestIntegracaoAV4.test_colisao_de_evento_interrompe_sem_sobrescrever) ... ok
+test_importa_emite_um_aprovado_e_um_reprovado (test_av4.TestIntegracaoAV4.test_importa_emite_um_aprovado_e_um_reprovado) ... ok
+test_mesmo_arquivo_nao_duplica (test_av4.TestIntegracaoAV4.test_mesmo_arquivo_nao_duplica) ... ok
+test_report_atividade (test_av4.TestIntegracaoAV4.test_report_atividade) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 1.742s
+
+OK

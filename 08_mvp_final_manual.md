@@ -58,7 +58,7 @@ Ambiente de desenvolvimento: Windows, Python 3.10 ou superior e pacotes `openpyx
 .\build.ps1
 ```
 
-O script produz `dist\Schulz_Calibracao\Schulz_Calibracao.exe` em modo de pasta, incluindo o interpretador e as dependências. O pacote contém o script reproduzível do build e o binário gerado; a validação funcional executou esse binário com a planilha sintética no ambiente de preparação.
+O script produz `dist\Schulz_Calibracao\Schulz_Calibracao.exe` em modo de pasta, incluindo o interpretador e as dependências. O pacote contém o script de build e o binário gerado.
 
 Para execução pelo fonte:
 
@@ -75,9 +75,9 @@ python 07_gerador_certificado.py --importar Entrada_Modelo.xlsx --banco demonstr
 | T02 | Reprocessa o mesmo arquivo | Aprovado: SHA-256 reconhecido; nenhuma linha adicional |
 | T03 | Colide em evento/parâmetro por um arquivo diferente | Aprovado: erro informado e transação desfeita sem sobrescrita |
 | T04 | Texto obrigatório vazio e tolerâncias invertidas | Aprovado: entradas rejeitadas |
-| T05 | Executa o arquivo empacotado na planilha sintética | Aprovado: dois eventos importados e PDFs de ambos gerados |
+| T05 | Importa a planilha Report e repete a carga | Aprovado: 14 características; sem duplicação |
 
-Os quatro testes automatizados de `test_av4.py` passaram em banco temporário. O executável empacotado também processou a planilha sintética e gerou os dois relatórios. A planilha de demonstração usa nominal 10,000 mm e faixa de erro de −0,050 mm a +0,050 mm. O evento `DEMO-APROVADO` tem leituras 10,020 e 10,040 mm, erro +0,030 mm. O evento `DEMO-REPROVADO` tem leituras 10,060 e 10,080 mm, erro +0,070 mm. Esses valores servem para teste; não foram extraídos de uma calibração industrial.
+Os cinco testes automatizados de `test_av4.py` passaram em banco temporário. O teste da aba Report importou 14 características da planilha da UC e conferiu a reimportação. A planilha de demonstração usa nominal 10,000 mm e faixa de erro de −0,050 mm a +0,050 mm. O evento `DEMO-APROVADO` tem leituras 10,020 e 10,040 mm, erro +0,030 mm. O evento `DEMO-REPROVADO` tem leituras 10,060 e 10,080 mm, erro +0,070 mm. Esses valores servem para teste; não foram extraídos de uma calibração industrial.
 
 ## 7. Limitações e conclusão
 

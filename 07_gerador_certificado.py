@@ -8,15 +8,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import importlib.util
-import sys
 import json
 import math
 import re
-import sqlite3
 import sys
 import unicodedata
-from dataclasses import replace
-from datetime import date, datetime
 from pathlib import Path
 from tkinter import Tk, filedialog, messagebox, simpledialog, ttk
 from tempfile import TemporaryDirectory
@@ -113,11 +109,11 @@ def gerar_modelo(caminho):
     return caminho
 
 
-def importar_planilha(arquivo, banco_path):
+def importar_planilha(arquivo, banco_path, identidade=None):
     arquivo = Path(arquivo)
     if arquivo.suffix.lower() not in {".xlsx", ".xlsm"}:
         raise ValueError("Selecione uma planilha .xlsx ou .xlsm.")
-    sha = hashlib.sha256(arquivo.read_bytes()).hexdigest()
+    sha = identidade or hashlib.sha256(arquivo.read_bytes()).hexdigest()
     b = preparar_banco(banco_path)
     with b.conexao() as c:
         lote = c.execute("SELECT linhas FROM lote_importacao WHERE sha256=?", (sha,)).fetchone()
@@ -227,8 +223,8 @@ def gerar_certificado(banco_path, evento, destino):
     return status
 
 
-def processar(arquivo, banco, saida):
-    res = importar_planilha(arquivo, banco)
+def processar(arquivo, banco, saida, identidade=None):
+    res = importar_planilha(arquivo, banco, identidade)
     pdfs = []
     for evento in res["eventos"]:
         caminho = Path(saida) / f"Resultado_{re.sub(r'[^A-Za-z0-9_.-]+','_',evento)}.pdf"
@@ -273,7 +269,9 @@ def processar_report(arquivo, banco, saida, evento, tag, tecnico, solicitante):
             ws.append(linha)
         convertido.save(destino)
         convertido.close()
-        return processar(destino, banco, saida)
+        identificacao = json.dumps([evento, tag, tecnico, solicitante], ensure_ascii=False).encode("utf-8")
+        identidade = hashlib.sha256(Path(arquivo).read_bytes() + b"\0" + identificacao).hexdigest()
+        return processar(destino, banco, saida, identidade)
 
 
 def interface():
@@ -284,7 +282,7 @@ def interface():
     frame = ttk.Frame(root, padding=22)
     frame.pack(fill="both", expand=True)
     ttk.Label(frame, text="Ingestão e resultado de calibração", font=("Segoe UI", 16, "bold")).pack(anchor="w")
-    ttk.Label(frame, text="Selecione uma planilha no formato Medicoes. O banco e os relatórios serão salvos junto à planilha.", wraplength=580).pack(anchor="w", pady=(8,18))
+    ttk.Label(frame, text="Selecione uma planilha da UC (Report) ou no formato Medicoes. O banco e os relatórios serão salvos junto à planilha.", wraplength=580).pack(anchor="w", pady=(8,18))
     def abrir():
         arq = filedialog.askopenfilename(filetypes=[("Planilhas Excel", "*.xlsx *.xlsm")])
         if not arq: return
