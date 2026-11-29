@@ -53,6 +53,16 @@ class TestIntegracaoAV4(unittest.TestCase):
             app.texto_limpo("  ", "tag")
         self.assertRaises(ValueError, app.dom.Medicao, "X", 1, 1, 1, "A", 1, .1, -.1, 1, 1, "teste")
 
+    def test_report_atividade(self):
+        origem = Path(__file__).parent.parent / "Registro MMC.xlsx"
+        if not origem.exists():
+            self.skipTest("Planilha da atividade não disponível neste diretório")
+        res, relatorios = app.processar_report(origem, self.db, self.saida, "UC-01", "DC-01", "Tecnico exemplo", "Setor exemplo")
+        self.assertEqual(res["importadas"], 14)
+        self.assertEqual(relatorios[0][1], "REPROVADO")
+        with app.preparar_banco(self.db).conexao() as c:
+            self.assertEqual(c.execute("SELECT COUNT(*) FROM medicao").fetchone()[0], 14)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -18,7 +18,9 @@ import unicodedata
 from dataclasses import replace
 from datetime import date, datetime
 from pathlib import Path
-from tkinter import Tk, filedialog, messagebox, ttk
+from tkinter import Tk, filedialog, messagebox, simpledialog, ttk
+from tempfile import TemporaryDirectory
+from xml.sax.saxutils import escape
 
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill
@@ -163,6 +165,9 @@ def importar_planilha(arquivo, banco_path):
                               "INSERT INTO tecnico_solicitante(nome,papel,setor) VALUES(?,'SOLICITANTE',?)", (r["solicitante"], r["setor_solicitante"]))
                 ei = obter_id("SELECT id FROM equipamento WHERE tag=?", (r["tag"],),
                               "INSERT INTO equipamento(tag,denominacao,fabricante,codigo_origem) VALUES(?,?,?,?)", (r["tag"], r["denominacao"], r["fabricante"], r["codigo_origem"]))
+                vinculo = c.execute("SELECT equipamento_id, tecnico_id, solicitante_id FROM medicao WHERE codigo_evento=? LIMIT 1", (r["codigo_evento"],)).fetchone()
+                if vinculo and tuple(vinculo) != (ei, ti, si):
+                    raise ValueError(f"Linha {linha_n}: evento associado a outro equipamento ou responsável.")
                 med = dom.Medicao(r["codigo_evento"], ei, ti, si, r["parametro"], r["valor_nominal_mm"],
                                   r["tolerancia_inferior_mm"], r["tolerancia_superior_mm"], r["medida_1_mm"],
                                   r["medida_2_mm"], r["origem_registro"])
@@ -196,8 +201,8 @@ def gerar_certificado(banco_path, evento, destino):
     story = [Paragraph("RELATÓRIO DE RESULTADO DE CALIBRAÇÃO", styles["TituloAzul"]),
              Paragraph("Documento demonstrativo do MVP acadêmico · não é certificado oficial", styles["Aviso"]), Spacer(1, 7*mm)]
     m0, tag, tecnico, solicitante = linhas[0]
-    story.append(Paragraph(f"<b>Evento:</b> {m0.codigo_evento} &nbsp;&nbsp; <b>Equipamento:</b> {tag}<br/>"
-                           f"<b>Técnico:</b> {tecnico} &nbsp;&nbsp; <b>Solicitante:</b> {solicitante}<br/>"
+    story.append(Paragraph(f"<b>Evento:</b> {escape(m0.codigo_evento)} &nbsp;&nbsp; <b>Equipamento:</b> {escape(tag)}<br/>"
+                           f"<b>Técnico:</b> {escape(tecnico)} &nbsp;&nbsp; <b>Solicitante:</b> {escape(solicitante)}<br/>"
                            f"<b>Resultado geral:</b> {status}", styles["BodyText"]))
     story.append(Spacer(1, 5*mm))
     data = [["Parâmetro", "Nominal (mm)", "Leituras (mm)", "Média", "Erro", "Faixa", "Resultado"]]
@@ -232,6 +237,45 @@ def processar(arquivo, banco, saida):
     return res, pdfs
 
 
+def processar_report(arquivo, banco, saida, evento, tag, tecnico, solicitante):
+    """Converte as duas séries do relatório MMC da atividade para o modelo da AV3."""
+    evento = texto_limpo(evento, "evento")
+    tag = texto_limpo(tag, "TAG")
+    tecnico = texto_limpo(tecnico, "técnico")
+    solicitante = texto_limpo(solicitante, "solicitante")
+    wb = load_workbook(arquivo, data_only=True, read_only=True)
+    try:
+        if "Report" not in wb.sheetnames:
+            raise ValueError("A planilha precisa conter a aba Report.")
+        ws = wb["Report"]
+        cabecalho = [ws.cell(13, j).value for j in range(1, 7)]
+        if cabecalho != ["Characteristic", "Actual", "Nominal", "Upper Tol", "Lower Tol", "Deviation"]:
+            raise ValueError("Estrutura Report não reconhecida na linha 13.")
+        pares = []
+        for primeira in range(14, 28):
+            segunda = primeira + 15
+            a = [ws.cell(primeira, j).value for j in range(1, 7)]
+            b = [ws.cell(segunda, j).value for j in range(1, 7)]
+            if not a[0] or a[0] != b[0] or a[2:5] != b[2:5]:
+                raise ValueError(f"Características ou tolerâncias divergentes nas linhas {primeira} e {segunda}.")
+            pares.append([evento, tag, "Dispositivo de controle", None, None, tecnico, None,
+                          solicitante, None, a[0], a[2], a[4], a[3], a[1], b[1],
+                          f"{Path(arquivo).name}: Report!{primeira} e {segunda}"])
+    finally:
+        wb.close()
+    with TemporaryDirectory() as temp:
+        destino = Path(temp) / "convertido.xlsx"
+        convertido = Workbook()
+        ws = convertido.active
+        ws.title = "Medicoes"
+        ws.append(COLUNAS)
+        for linha in pares:
+            ws.append(linha)
+        convertido.save(destino)
+        convertido.close()
+        return processar(destino, banco, saida)
+
+
 def interface():
     root = Tk()
     root.title("Schulz | MVP acadêmico de calibração")
@@ -246,7 +290,19 @@ def interface():
         if not arq: return
         base = Path(arq).parent
         try:
-            res, pdfs = processar(arq, base / "schulz_calibracao.sqlite", base / "Resultados_MVP")
+            verificar = load_workbook(arq, read_only=True, data_only=True)
+            is_report = "Report" in verificar.sheetnames and "Medicoes" not in verificar.sheetnames
+            verificar.close()
+            if is_report:
+                respostas = []
+                for rotulo in ("Código do evento", "TAG do dispositivo", "Nome do técnico", "Solicitante"):
+                    valor = simpledialog.askstring("Dados do evento", rotulo + ":", parent=root)
+                    if valor is None:
+                        return
+                    respostas.append(valor)
+                res, pdfs = processar_report(arq, base / "schulz_calibracao.sqlite", base / "Resultados_MVP", *respostas)
+            else:
+                res, pdfs = processar(arq, base / "schulz_calibracao.sqlite", base / "Resultados_MVP")
             msg = f"Linhas importadas: {res['importadas']}\nArquivo já processado: {'sim' if res['arquivo_repetido'] else 'não'}\nRelatórios gerados: {len(pdfs)}"
             if pdfs: msg += "\n\n" + "\n".join(f"{Path(p).name}: {s}" for p,s in pdfs)
             messagebox.showinfo("Processamento concluído", msg)

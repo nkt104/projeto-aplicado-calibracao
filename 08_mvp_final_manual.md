@@ -43,7 +43,7 @@ O MVP usa a convenção didática da AV3: média aritmética das duas leituras; 
 ## 4. Manual de uso
 
 1. Abra `Schulz_Calibracao.exe` após o build ou inicie `python 07_gerador_certificado.py` no ambiente com as dependências instaladas.
-2. Selecione um arquivo `.xlsx` ou `.xlsm` contendo a aba e os cabeçalhos do modelo.
+2. Selecione a planilha de simulação com a aba `Report` ou um arquivo padronizado com a aba `Medicoes`. Para `Report`, informe evento, TAG, técnico e solicitante.
 3. Aguarde a mensagem de processamento. Em caso de erro, confira a linha e corrija a planilha antes de tentar novamente.
 4. Na pasta da planilha, localize `schulz_calibracao.sqlite` e a pasta `Resultados_MVP`.
 5. Abra o PDF do evento e confira identificação, leituras, média, erro, faixa e resultado antes de qualquer decisão.
@@ -81,7 +81,7 @@ Os quatro testes automatizados de `test_av4.py` passaram em banco temporário. O
 
 ## 7. Limitações e conclusão
 
-Os arquivos operacionais disponibilizados usam abas e campos de relatório que não correspondem diretamente ao modelo consolidado. Há divergências de identificação do padrão e do instrumento apontadas no diagnóstico da AV1; o MVP, portanto, não importa esses arquivos automaticamente nem escolhe um padrão de calibração por inferência. A conversão exige confirmação da Schulz sobre pareamento das leituras, tolerâncias, incerteza, rastreabilidade e conteúdo oficial do certificado.
+A aba `Report` da planilha de simulação da UC é lida diretamente. As linhas 14–27 e 29–42 são pareadas por característica, nominal e tolerâncias. Informe evento, TAG, técnico e solicitante na interface. A identificação do padrão e as divergências de desvios exigem conferência.
 
 A entrega demonstra o fluxo integrado de entrada estruturada até resultado persistido e PDF demonstrativo, preservando a prevenção de duplicidade e a revisão de conflitos. A adoção operacional depende da validação metrológica, homologação documental e build e teste do executável no ambiente Windows de destino.
 
